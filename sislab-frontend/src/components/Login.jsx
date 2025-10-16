@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import '../Login.css';
 
-const Login = ({ onLogin, loading, onMostrarRegistro }) => {
+const Login = ({ onLogin, loading }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
@@ -52,10 +52,6 @@ const Login = ({ onLogin, loading, onMostrarRegistro }) => {
             {loading ? '🔄 Accediendo...' : 'Acceder al Sistema'}
           </button>
         </form>
-
-        <div className="registro-link">
-          <p>¿Eres alumno nuevo? <a href="#" onClick={onMostrarRegistro}>Regístrate aquí</a></p>
-        </div>
 
         <div className="forgot-password">
           <a href="#">¿Olvidaste tu contraseña?</a>
