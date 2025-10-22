@@ -8,13 +8,12 @@ const pool = new Pool({
   port: 5432,
 });
 
-// Verificar conexión a la base de datos
 pool.on('connect', () => {
-  console.log('✅ Conectado a la base de datos PostgreSQL');
+  console.log('💤 Conectado a la base de datos PostgreSQL');
 });
 
 pool.on('error', (err) => {
-  console.error('❌ Error de conexión a la base de datos:', err);
+  console.error('✗ Error de conexión a la base de datos:', err);
 });
 
-module.exports = pool;
+module.exports = { pool };

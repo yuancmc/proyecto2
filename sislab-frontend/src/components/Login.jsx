@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import '../Login.css';
 
 const Login = ({ onLogin, loading }) => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onLogin({ username, password });
+    onLogin({ email, password });
   };
 
   return (
@@ -25,13 +25,13 @@ const Login = ({ onLogin, loading }) => {
         
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label className="input-label">Usuario</label>
+            <label className="input-label">Correo Electrónico</label>
             <input
-              type="text"
+              type="email"
               className="form-input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Ingrese su usuario"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu.correo@unach.mx"
               required
             />
           </div>
@@ -49,7 +49,7 @@ const Login = ({ onLogin, loading }) => {
           </div>
           
           <button type="submit" className="login-button" disabled={loading}>
-            {loading ? '🔄 Accediendo...' : 'Acceder al Sistema'}
+            {loading ? '🔄 Iniciando sesión...' : 'Iniciar Sesión'}
           </button>
         </form>
 

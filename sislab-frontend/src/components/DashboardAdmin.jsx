@@ -15,24 +15,11 @@ const DashboardAdmin = ({ userData, onLogout }) => {
   const [asistenciasCount, setAsistenciasCount] = useState({ count: 0 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [mostrarRegistro, setMostrarRegistro] = useState(false);
   const [filtroRol, setFiltroRol] = useState('todos');
   const [filtroGrupo, setFiltroGrupo] = useState('todos');
   const [orden, setOrden] = useState('a-z');
 
-  // Estados para el registro
-  const [registroData, setRegistroData] = useState({
-    tipo: 'alumno',
-    nombre: '',
-    matricula: '',
-    no_empleado: '',
-    id_grupo: '',
-    username: '',
-    password: '',
-    confirmPassword: ''
-  });
   const [grupos, setGrupos] = useState([]);
-  const [registroLoading, setRegistroLoading] = useState(false);
 
   useEffect(() => {
     cargarDatosSegunMenu();
@@ -74,12 +61,11 @@ const DashboardAdmin = ({ userData, onLogout }) => {
           setClases(response.data);
           break;
         case 'usuarios':
-          response = await axios.get(`${API_BASE}/admin/usuarios-detalle`);
+          response = await axios.get(`${API_BASE}/usuarios/detalle`);
           setUsuarios(response.data);
           break;
         case 'asistencias':
-          // Cargar asistencias detalladas de hoy
-          response = await axios.get(`${API_BASE}/asistencias/detalle-hoy`);
+          response = await axios.get(`${API_BASE}/asistencias/hoy-admin`);
           setAsistenciasHoy(response.data);
           break;
         default:
@@ -100,116 +86,6 @@ const DashboardAdmin = ({ userData, onLogout }) => {
       setError(`Error al cargar ${activeMenu}: ${error.response?.data?.error || error.message}`);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Función para manejar el registro
-  const handleRegistroChange = (e) => {
-    const { name, value } = e.target;
-    setRegistroData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-
-    // Generar username automáticamente
-    if (name === 'nombre' || name === 'matricula' || name === 'no_empleado') {
-      const nombreBase = registroData.nombre.split(' ')[0]?.toLowerCase() || '';
-      const identificador = registroData.tipo === 'alumno' ? 
-        (registroData.matricula || '').toLowerCase() : 
-        (registroData.no_empleado || '').toLowerCase();
-      
-      if (nombreBase && identificador) {
-        const usernameSugerido = `${nombreBase}.${identificador}`.replace(/[^a-zA-Z0-9._]/g, '');
-        setRegistroData(prev => ({ ...prev, username: usernameSugerido }));
-      }
-    }
-  };
-
-  const handleRegistro = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    // Validaciones
-    if (!registroData.nombre.trim()) {
-      setError('El nombre completo es requerido');
-      return;
-    }
-
-    if (registroData.tipo === 'alumno' && !registroData.matricula.trim()) {
-      setError('La matrícula es requerida para alumnos');
-      return;
-    }
-
-    if (registroData.tipo === 'docente' && !registroData.no_empleado.trim()) {
-      setError('El número de empleado es requerido para docentes');
-      return;
-    }
-
-    if (registroData.tipo === 'alumno' && !registroData.id_grupo) {
-      setError('Debes seleccionar un grupo para el alumno');
-      return;
-    }
-
-    if (!registroData.username.trim()) {
-      setError('El nombre de usuario es requerido');
-      return;
-    }
-
-    if (registroData.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-
-    if (registroData.password !== registroData.confirmPassword) {
-      setError('Las contraseñas no coinciden');
-      return;
-    }
-
-    setRegistroLoading(true);
-    try {
-      const dataEnvio = {
-        nombre: registroData.nombre.trim(),
-        username: registroData.username.trim(),
-        password: registroData.password,
-        rol: registroData.tipo
-      };
-
-      if (registroData.tipo === 'alumno') {
-        dataEnvio.matricula = registroData.matricula.trim();
-        dataEnvio.id_grupo = parseInt(registroData.id_grupo);
-      } else {
-        dataEnvio.no_empleado = registroData.no_empleado.trim();
-      }
-
-      const response = await axios.post(`${API_BASE}/registro`, dataEnvio);
-      
-      if (response.data.success) {
-        alert('✅ ' + response.data.message);
-        setMostrarRegistro(false);
-        setRegistroData({
-          tipo: 'alumno',
-          nombre: '',
-          matricula: '',
-          no_empleado: '',
-          id_grupo: '',
-          username: '',
-          password: '',
-          confirmPassword: ''
-        });
-        cargarDatosSegunMenu(); // Recargar la lista de usuarios
-      } else {
-        throw new Error(response.data.message);
-      }
-
-    } catch (error) {
-      console.error('Error en registro:', error);
-      if (error.response && error.response.data && error.response.data.message) {
-        setError(error.response.data.message);
-      } else {
-        setError('Error de conexión. Intenta nuevamente.');
-      }
-    } finally {
-      setRegistroLoading(false);
     }
   };
 
@@ -249,166 +125,6 @@ const DashboardAdmin = ({ userData, onLogout }) => {
     }
   ];
 
-  const renderRegistro = () => (
-    <div className="registro-modal">
-      <div className="registro-content">
-        <div className="registro-header">
-          <h2>Registrar Nuevo Usuario</h2>
-          <button 
-            className="btn-cerrar"
-            onClick={() => setMostrarRegistro(false)}
-          >
-            ×
-          </button>
-        </div>
-
-        {error && <div className="error-message">⚠️ {error}</div>}
-
-        <form onSubmit={handleRegistro} className="registro-form">
-          <div className="form-row">
-            <div className="form-group">
-              <label className="input-label">Tipo de Usuario *</label>
-              <select
-                name="tipo"
-                className="form-input"
-                value={registroData.tipo}
-                onChange={handleRegistroChange}
-                required
-              >
-                <option value="alumno">Alumno</option>
-                <option value="docente">Docente</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="input-label">Nombre Completo *</label>
-              <input
-                type="text"
-                name="nombre"
-                className="form-input"
-                value={registroData.nombre}
-                onChange={handleRegistroChange}
-                placeholder="Ej: Juan Pérez García"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-row">
-            {registroData.tipo === 'alumno' ? (
-              <>
-                <div className="form-group">
-                  <label className="input-label">Matrícula *</label>
-                  <input
-                    type="text"
-                    name="matricula"
-                    className="form-input"
-                    value={registroData.matricula}
-                    onChange={handleRegistroChange}
-                    placeholder="Ej: A2024001"
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="input-label">Grupo *</label>
-                  <select
-                    name="id_grupo"
-                    className="form-input"
-                    value={registroData.id_grupo}
-                    onChange={handleRegistroChange}
-                    required
-                  >
-                    <option value="">Selecciona un grupo</option>
-                    {grupos.map(grupo => (
-                      <option key={grupo.id_grupo} value={grupo.id_grupo}>
-                        {grupo.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
-            ) : (
-              <div className="form-group">
-                <label className="input-label">Número de Empleado *</label>
-                <input
-                  type="text"
-                  name="no_empleado"
-                  className="form-input"
-                  value={registroData.no_empleado}
-                  onChange={handleRegistroChange}
-                  placeholder="Ej: D001"
-                  required
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="input-label">Usuario *</label>
-              <input
-                type="text"
-                name="username"
-                className="form-input"
-                value={registroData.username}
-                onChange={handleRegistroChange}
-                placeholder="Nombre de usuario"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="input-label">Contraseña *</label>
-              <input
-                type="password"
-                name="password"
-                className="form-input"
-                value={registroData.password}
-                onChange={handleRegistroChange}
-                placeholder="Mínimo 6 caracteres"
-                required
-                minLength="6"
-              />
-            </div>
-            <div className="form-group">
-              <label className="input-label">Confirmar Contraseña *</label>
-              <input
-                type="password"
-                name="confirmPassword"
-                className="form-input"
-                value={registroData.confirmPassword}
-                onChange={handleRegistroChange}
-                placeholder="Repite la contraseña"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-actions">
-            <button 
-              type="button" 
-              className="btn-cancelar"
-              onClick={() => setMostrarRegistro(false)}
-            >
-              Cancelar
-            </button>
-            <button 
-              type="submit" 
-              className="btn-registrar"
-              disabled={registroLoading}
-            >
-              {registroLoading ? '🔄 Registrando...' : 'Registrar Usuario'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-
   const renderAsistencias = () => (
     <div className="asistencias-section">
       <div className="section-header">
@@ -425,27 +141,54 @@ const DashboardAdmin = ({ userData, onLogout }) => {
       ) : asistenciasHoy.length === 0 ? (
         <div className="no-data">
           <h3>📭 No hay asistencias registradas hoy</h3>
-          <p>Las asistencias aparecerán cuando los alumnos escaneen sus QR en los laboratorios</p>
+          <p>Las asistencias aparecerán cuando los alumnos y docentes escaneen sus QR en los laboratorios</p>
         </div>
       ) : (
-        <div className="asistencias-grid">
-          {asistenciasHoy.map(asistencia => (
-            <div key={asistencia.id_asistencia} className="asistencia-card">
-              <div className="asistencia-header">
-                <h3>{asistencia.alumno}</h3>
-                <span className="asistencia-hora">
-                  {new Date(asistencia.hora_ingreso).toLocaleTimeString('es-ES')}
-                </span>
-              </div>
-              <div className="asistencia-info">
-                <p><strong>Matrícula:</strong> {asistencia.matricula}</p>
-                <p><strong>Materia:</strong> {asistencia.materia}</p>
-                <p><strong>Docente:</strong> {asistencia.docente}</p>
-                <p><strong>Laboratorio:</strong> {asistencia.laboratorio}</p>
-                <p><strong>Clase:</strong> {new Date(asistencia.fecha).toLocaleDateString('es-ES')} - {asistencia.hora_inicio}</p>
-              </div>
-            </div>
-          ))}
+        <div className="table-container">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Foto</th>
+                <th>Nombre</th>
+                <th>Identificador</th>
+                <th>Email</th>
+                <th>Grupo/Tipo</th>
+                <th>Materia</th>
+                <th>Laboratorio</th>
+                <th>Hora de Ingreso</th>
+                <th>Tipo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {asistenciasHoy.map(asistencia => (
+                <tr key={asistencia.id_asistencia}>
+                  <td>
+                    <img 
+                      src={asistencia.foto_perfil || '/default-avatar.png'} 
+                      alt="Foto" 
+                      className="foto-tabla"
+                    />
+                  </td>
+                  <td>{asistencia.nombre_persona}</td>
+                  <td>{asistencia.identificador}</td>
+                  <td>{asistencia.email}</td>
+                  <td>
+                    <span className={`badge ${asistencia.tipo === 'docente' ? 'docente' : 'alumno'}`}>
+                      {asistencia.grupo}
+                    </span>
+                  </td>
+                  <td>{asistencia.materia}</td>
+                  <td>{asistencia.laboratorio}</td>
+                  <td>{new Date(asistencia.hora_ingreso).toLocaleTimeString('es-MX')}</td>
+                  <td>
+                    <span className={`badge ${asistencia.tipo === 'docente' ? 'docente' : 'alumno'}`}>
+                      {asistencia.tipo}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -456,12 +199,6 @@ const DashboardAdmin = ({ userData, onLogout }) => {
       <div className="section-header">
         <h2>Gestión de Usuarios ({usuariosFiltrados.length})</h2>
         <div className="header-actions">
-          <button 
-            className="btn-primary"
-            onClick={() => setMostrarRegistro(true)}
-          >
-            👤 Registrar Nuevo Usuario
-          </button>
           <button className="btn-refresh" onClick={cargarDatosSegunMenu} disabled={loading}>
             {loading ? '🔄 Cargando...' : '🔄 Actualizar'}
           </button>
@@ -533,8 +270,17 @@ const DashboardAdmin = ({ userData, onLogout }) => {
             <tbody>
               {usuariosFiltrados.map(user => (
                 <tr key={user.id_usuario}>
-                  <td>{user.nombre}</td>
-                  <td>{user.username}</td>
+                  <td>
+                    <div className="user-info-cell">
+                      <img 
+                        src={user.foto_perfil || '/default-avatar.png'} 
+                        alt="Foto" 
+                        className="foto-tabla"
+                      />
+                      {user.nombre}
+                    </div>
+                  </td>
+                  <td>{user.email}</td>
                   <td>
                     <span className={`badge ${user.rol}`}>
                       {user.rol}
@@ -616,7 +362,7 @@ const DashboardAdmin = ({ userData, onLogout }) => {
               <tr>
                 <th>Nombre</th>
                 <th>No. Empleado</th>
-                <th>Usuario</th>
+                <th>Email</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -625,7 +371,7 @@ const DashboardAdmin = ({ userData, onLogout }) => {
                 <tr key={docente.id_docente}>
                   <td>{docente.nombre}</td>
                   <td>{docente.no_empleado}</td>
-                  <td>{docente.username}</td>
+                  <td>{docente.email}</td>
                   <td>
                     <button className="btn-editar">Editar</button>
                     <button className="btn-eliminar">Eliminar</button>
@@ -831,9 +577,6 @@ const DashboardAdmin = ({ userData, onLogout }) => {
           </div>
         </main>
       </div>
-
-      {/* Modal de Registro */}
-      {mostrarRegistro && renderRegistro()}
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import Login from './components/Login';
-import RegistroAlumno from './components/RegistroAlumno';
 import DashboardAdmin from './components/DashboardAdmin';
 import DashboardDocente from './components/DashboardDocente';
 import DashboardAlumno from './components/DashboardAlumno';
@@ -12,30 +11,29 @@ const API_BASE = '/api';
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [mostrarRegistro, setMostrarRegistro] = useState(false);
 
   const handleLogin = async (loginData) => {
     setLoading(true);
     try {
-      // SOLO PostgreSQL - Eliminado todo lo mock
-      const response = await axios.post(`${API_BASE}/login`, {
-        username: loginData.username,
+      // Login con email y contraseña
+      const response = await axios.post(`${API_BASE}/auth/login`, {
+        email: loginData.email,
         password: loginData.password
       });
       
       if (response.data.success) {
-        // Usar directamente la respuesta del backend
         const userData = {
           type: response.data.user.rol === 'admin' ? 'Administrador' : 
                 response.data.user.rol === 'docente' ? 'Docente' : 'Alumno',
-          username: response.data.user.username,
+          email: response.data.user.email,
           name: response.data.user.name,
+          foto_perfil: response.data.user.foto_perfil,
           rol: response.data.user.rol,
           info: response.data.user.info
         };
         
         setUser(userData);
-        console.log('✅ Login exitoso con PostgreSQL:', userData);
+        console.log('✅ Login exitoso:', userData);
       } else {
         throw new Error(response.data.message);
       }
@@ -55,24 +53,10 @@ function App() {
     }
   };
 
-  const handleRegistroCompleto = () => {
-    setMostrarRegistro(false);
-    alert('✅ Registro completado. Ahora puedes iniciar sesión.');
-  };
-
-  const handleVolverLogin = () => {
-    setMostrarRegistro(false);
-  };
-
-  const handleMostrarRegistro = () => {
-    setMostrarRegistro(true);
-  };
-
   const handleLogout = () => {
     setUser(null);
   };
 
-  // Renderizar el dashboard correspondiente según el rol
   const renderDashboard = () => {
     if (!user) return null;
 
@@ -94,23 +78,12 @@ function App() {
     }
   };
 
-  // Si estamos en modo registro, mostrar el componente de registro
-  if (mostrarRegistro) {
-    return (
-      <RegistroAlumno 
-        onRegistroCompleto={handleRegistroCompleto}
-        onVolverLogin={handleVolverLogin}
-      />
-    );
-  }
-
   return (
     <div className="App">
       {!user ? (
         <Login 
           onLogin={handleLogin} 
           loading={loading}
-          onMostrarRegistro={handleMostrarRegistro}
         />
       ) : (
         renderDashboard()
